@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ก๊วนแบดอ่างทอง</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- LINE LIFF SDK -->
+  <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+</head>
+<body class="bg-slate-100 min-h-screen p-4 md:p-8 font-sans">
+  <div class="max-w-md mx-auto bg-white rounded-2xl shadow-xl overflow-hidden border border-slate-200">
+    
+    <!-- Header -->
+    <div class="bg-emerald-600 p-5 text-white text-center">
+      <h1 class="text-2xl font-bold">🏸ก๊วนแบดอ่างทอง</h1>
+      <p class="text-emerald-100 text-sm mt-1"></p>
+    </div>
+
+    <div class="p-5 space-y-5">
+
+      <!-- Section 1: เลือกวันที่ & ลงชื่อผู้เข้าเล่น -->
+      <div class="space-y-3">
+        <div class="flex justify-between items-center bg-slate-50 p-2.5 rounded-lg border border-slate-200">
+          <label for="recordDate" class="font-semibold text-slate-700 text-xs">📅 วันที่บันทึก:</label>
+          <input type="date" id="recordDate" class="border rounded-md px-2 py-1 text-xs font-bold text-slate-700 bg-white outline-none focus:ring-1 focus:ring-emerald-500">
+        </div>
+
+        <h2 class="font-semibold text-slate-700 text-sm">1. ลงชื่อผู้เล่น</h2>
+        <div class="flex gap-2">
+          <input type="text" id="playerName" placeholder="พิมพ์ชื่อผู้เล่น..." onkeyup="if(event.key==='Enter') addPlayer()" class="flex-1 border rounded-lg p-2 text-sm outline-none focus:ring-2 focus:ring-emerald-500">
+          <button onclick="addPlayer()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-medium px-4 py-2 rounded-lg text-sm transition">
+            + เพิ่ม
+          </button>
+        </div>
+      </div>
+
+      <!-- Section 2: จำนวนลูกแบดคงเหลือ -->
+      <div class="bg-slate-50 border border-slate-200 p-3.5 rounded-xl space-y-3">
+        <div class="flex justify-between items-center">
+          <h2 class="font-semibold text-slate-700 text-sm">2. สต็อกลูกแบดคงเหลือ</h2>
+          <div class="flex items-center gap-1.5 text-xs text-slate-500">
+            <span>มีทั้งหมด:</span>
+            <input type="number" id="totalStock" value="" min="1" onchange="calculate()" class="w-14 border rounded p-1 text-center font-bold text-slate-700 bg-white">
+            <span>ลูก</span>
+          </div>
+        </div>
+
+        <!-- แถบแสดงผลสต็อกคงเหลือ -->
+        <div id="stockBadge" class="flex justify-between items-center p-3 rounded-lg bg-emerald-100 text-emerald-800 transition">
+          <div class="text-xs font-medium">
+            ใช้ไปแล้ว: <strong id="usedCount" class="text-sm">0</strong> ลูก
+          </div>
+          <div class="text-sm font-bold">
+            คงเหลือ: <span id="remainingCount" class="text-lg font-extrabold">12</span> ลูก
+          </div>
+        </div>
+      </div>
+
+      <!-- Section 3: รายชื่อผู้เล่น จำนวนเกม และปุ่มกดดูประวัติ -->
+      <div class="space-y-3">
+        <div class="flex justify-between items-center">
+          <h2 class="font-semibold text-slate-700 text-sm">รายชื่อผู้ลงชื่อ (<span id="playerCount">0</span> คน)</h2>
+          <button onclick="resetActiveSession()" class="text-[11px] text-amber-600 hover:underline">⚡ ล้างกระดานปัจจุบัน</button>
+        </div>
+        
+        <ul id="playerList" class="divide-y divide-slate-100 border rounded-xl overflow-hidden bg-white">
+          <li class="p-3 text-center text-slate-400 text-sm">ยังไม่มีผู้ลงชื่อ</li>
+        </ul>
+
+        <!-- ปุ่มกดเซฟสถิติของวันนี้ -->
+        <button onclick="saveDailyRecord()" class="w-full bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold py-2.5 rounded-lg transition flex items-center justify-center gap-1 shadow-sm">
+          💾 บันทึกสรุปสถิติลงประวัติย้อนหลัง
+        </button>
+      </div>
+
+      <!-- Section 4: สรุปยอดรวมค่าลูก -->
+      <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-4 text-center space-y-1">
+        <div class="text-xs text-emerald-700 font-medium">ยอดรวมค่าลูกทั้งหมดที่ต้องเก็บ</div>
+        <div class="text-3xl font-extrabold text-emerald-600"><span id="totalCost">0</span> <span class="text-sm font-normal text-slate-600">บาท</span></div>
+        <p class="text-xs text-slate-500">* คิดค่าลูก <span id="shuttlePriceLabel">100</span> บ./ลูก (หาร 4 คน = <strong id="perGameLabel" class="text-emerald-700">25</strong> บ./เกม/คน)</p>
+      </div>
+
+      <!-- Section 5: ประวัติสถิติย้อนหลัง -->
+      <div class="pt-4 border-t space-y-3">
+        <div class="flex justify-between items-center">
+          <h3 class="font-bold text-sm text-slate-700 flex items-center gap-1">📊 ประวัติสรุปย้อนหลัง</h3>
+          <button onclick="clearAllHistory()" class="text-[11px] text-rose-500 hover:underline">ล้างประวัติทั้งหมด</button>
+        </div>
+
+        <div id="historyList" class="space-y-2 max-h-60 overflow-y-auto pr-1">
+          <p class="text-center text-xs text-slate-400 py-3">ยังไม่มีข้อมูลประวัติบันทึก</p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    // ดึงข้อมูล LocalStorage
+    let players = JSON.parse(localStorage.getItem('shuttleActivePlayers') || '[]');
+    let historyRecords = JSON.parse(localStorage.getItem('shuttleHistory') || '[]');
+
+    const shuttlePrice = 100;              
+    const playersPerShuttle = 4;           
+    const costPerPersonPerGame = shuttlePrice / playersPerShuttle; 
+
+    document.getElementById('recordDate').value = new Date().toISOString().split('T')[0];
+
+    function calculate() {
+      // บันทึกสถานะปัจจุบันกันหน้าเว็บรีเฟรช
+      localStorage.setItem('shuttleActivePlayers', JSON.stringify(players));
+
+      document.getElementById('shuttlePriceLabel').innerText = shuttlePrice;
+      document.getElementById('perGameLabel').innerText = costPerPersonPerGame;
+
+      const totalPlayerGames = players.reduce((sum, p) => sum + p.games, 0);
+      const usedShuttlecocks = (totalPlayerGames / playersPerShuttle);
+      document.getElementById('usedCount').innerText = Number.isInteger(usedShuttlecocks) ? usedShuttlecocks : usedShuttlecocks.toFixed(1);
+
+      const totalStock = parseInt(document.getElementById('totalStock').value) || 0;
+      const remaining = Math.max(0, totalStock - Math.ceil(usedShuttlecocks));
+      document.getElementById('remainingCount').innerText = remaining;
+
+      const stockBadge = document.getElementById('stockBadge');
+      if (remaining <= 2) {
+        stockBadge.className = "flex justify-between items-center p-3 rounded-lg bg-rose-100 text-rose-800 transition";
+      } else if (remaining <= 5) {
+        stockBadge.className = "flex justify-between items-center p-3 rounded-lg bg-amber-100 text-amber-800 transition";
+      } else {
+        stockBadge.className = "flex justify-between items-center p-3 rounded-lg bg-emerald-100 text-emerald-800 transition";
+      }
+
+      const totalCost = totalPlayerGames * costPerPersonPerGame;
+      document.getElementById('totalCost').innerText = Math.ceil(totalCost).toLocaleString();
+      document.getElementById('playerCount').innerText = players.length;
+
+      const listEl = document.getElementById('playerList');
+      if (players.length === 0) {
+        listEl.innerHTML = '<li class="p-3 text-center text-slate-400 text-sm">ยังไม่มีผู้ลงชื่อ</li>';
+      } else {
+        listEl.innerHTML = players.map((p, index) => {
+          const pCost = Math.ceil(p.games * costPerPersonPerGame);
+
+          // แสดงกล่องประวัติการเล่น/การชำระเงินเมื่อสวิตช์ showLogs เป็น true
+          const logsHtml = (p.showLogs && p.logs && p.logs.length > 0) ? `
+            <div class="mt-2 pt-2 border-t border-slate-100 space-y-1 bg-slate-50 p-2 rounded-lg">
+              <div class="text-[11px] text-slate-600 font-bold flex justify-between items-center">
+                <span>📜 ประวัติกิจกรรม & การชำระเงิน:</span>
+              </div>
+              <div class="space-y-1 max-h-28 overflow-y-auto pr-1">
+                ${p.logs.slice().reverse().map(log => `
+                  <div class="text-[11px] text-slate-600 flex items-center justify-between border-b border-slate-100 pb-0.5">
+                    <span>${log.text}</span>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          ` : '';
+
+          return `
+            <li class="p-3 space-y-2 hover:bg-slate-50 transition">
+              <!-- แถบชื่อและราคา -->
+              <div class="flex items-center justify-between">
+                <span class="font-medium text-slate-800 text-sm">${index + 1}. ${p.name}</span>
+                <div class="flex items-center gap-2">
+                  <span class="text-sm font-bold text-emerald-600">${pCost} ฿</span>
+                  <button onclick="togglePaid(${index})" class="px-2 py-1 text-xs rounded transition ${p.paid ? 'bg-emerald-100 text-emerald-700 font-bold' : 'bg-rose-100 text-rose-600 hover:bg-rose-200'}">
+                    ${p.paid ? '✅ จ่ายแล้ว' : '⏳ รอโอน'}
+                  </button>
+                  <button onclick="removePlayer(${index})" class="text-slate-300 hover:text-rose-500 text-sm px-1">✕</button>
+                </div>
+              </div>
+
+              <!-- แถบปุ่มปรับจำนวนเกม และปุ่มกดดูประวัติย้อนหลัง -->
+              <div class="flex items-center justify-between bg-slate-50 p-1.5 rounded-lg border border-slate-100 text-xs">
+                <button onclick="toggleLogs(${index})" class="text-[11px] text-emerald-700 hover:underline font-medium">
+                  ${p.showLogs ? '🙈 ซ่อนประวัติ' : '📜 ดูประวัติย้อนหลัง'}
+                </button>
+                <div class="flex items-center gap-2">
+                  <span class="text-slate-500">จำนวนเกม:</span>
+                  <button onclick="updateGame(${index}, -1)" class="w-7 h-7 bg-white border border-slate-200 text-slate-600 rounded font-bold hover:bg-slate-100 flex items-center justify-center text-base">-</button>
+                  <span class="font-bold text-slate-700 w-6 text-center text-sm">${p.games}</span>
+                  <button onclick="updateGame(${index}, 1)" class="w-7 h-7 bg-emerald-600 text-white rounded font-bold hover:bg-emerald-700 flex items-center justify-center text-base">+</button>
+                </div>
+              </div>
+
+              <!-- รายการประวัติที่กดเปิดดู -->
+              ${logsHtml}
+            </li>
+          `;
+        }).join('');
+      }
+    }
+
+    function addPlayer() {
+      const nameInput = document.getElementById('playerName');
+      const name = nameInput.value.trim();
+      if (!name) return;
+
+      players.push({ 
+        name: name, 
+        games: 0, 
+        paid: false, 
+        showLogs: false,
+        logs: [] 
+      });
+
+      nameInput.value = '';
+      calculate();
+    }
+
+    function updateGame(index, delta) {
+      if (players[index].games + delta >= 0) {
+        players[index].games += delta;
+        const actionText = delta > 0 ? `เพิ่ม +1 เกม (รวม ${players[index].games} เกม)` : `ลด -1 เกม (เหลือ ${players[index].games} เกม)`;
+        
+        if (!players[index].logs) players[index].logs = [];
+        players[index].logs.push({ text: actionText });
+
+        calculate();
+      }
+    }
+
+    function togglePaid(index) {
+      players[index].paid = !players[index].paid;
+      const statusText = players[index].paid ? '✅ ชำระเงินเรียบร้อยแล้ว' : '⏳ เปลี่ยนสถานะเป็นรอโอน';
+      
+      if (!players[index].logs) players[index].logs = [];
+      players[index].logs.push({ text: statusText });
+
+      calculate();
+    }
+
+    function toggleLogs(index) {
+      players[index].showLogs = !players[index].showLogs;
+      calculate();
+    }
+
+    function removePlayer(index) {
+      if (confirm(`คุณต้องการลบ "${players[index].name}" ออกใช่ไหม?`)) {
+        players.splice(index, 1);
+        calculate();
+      }
+    }
+
+    function resetActiveSession() {
+      if (confirm('คุณต้องการล้างข้อมูลผู้เล่นและนับเกมปัจจุบันเพื่อเริ่มรอบใหม่ใช่ไหม?')) {
+        players = [];
+        localStorage.removeItem('shuttleActivePlayers');
+        calculate();
+      }
+    }
+
+    function saveDailyRecord() {
+      const selectedDate = document.getElementById('recordDate').value;
+      const usedCount = document.getElementById('usedCount').innerText;
+      const remainingCount = document.getElementById('remainingCount').innerText;
+      const totalCost = document.getElementById('totalCost').innerText;
+      const totalStock = document.getElementById('totalStock').value;
+
+      if (!selectedDate || players.length === 0) {
+        alert('กรุณาเลือกวันที่และเพิ่มผู้เล่นก่อนบันทึกครับ');
+        return;
+      }
+
+      const playerDetails = players.map(p => ({
+        name: p.name,
+        games: p.games,
+        amount: Math.ceil(p.games * costPerPersonPerGame),
+        paid: p.paid
+      }));
+
+      const newRecord = {
+        id: Date.now(),
+        date: selectedDate,
+        used: usedCount,
+        remaining: remainingCount,
+        totalStock: totalStock,
+        totalCost: totalCost,
+        playerDetails: playerDetails
+      };
+
+      historyRecords.unshift(newRecord);
+      localStorage.setItem('shuttleHistory', JSON.stringify(historyRecords));
+      
+      renderHistory();
+      alert(`✅ บันทึกสถิติประจำวันที่ ${selectedDate} เรียบร้อยแล้วครับ!`);
+    }
+
+    function renderHistory() {
+      const historyListEl = document.getElementById('historyList');
+
+      if (historyRecords.length === 0) {
+        historyListEl.innerHTML = '<p class="text-center text-xs text-slate-400 py-3">ยังไม่มีข้อมูลประวัติบันทึก</p>';
+        return;
+      }
+
+      historyListEl.innerHTML = historyRecords.map((item, index) => {
+        let playerStatsHtml = '';
+        if (item.playerDetails && item.playerDetails.length > 0) {
+          playerStatsHtml = `
+            <div class="mt-2 pt-2 border-t border-slate-200/80 text-[11px] space-y-1">
+              <span class="font-bold text-slate-600 flex items-center gap-1">🎮 สถิติการเล่นรายคน:</span>
+              <div class="flex flex-wrap gap-1 mt-1">
+                ${item.playerDetails.map(p => `
+                  <span class="px-1.5 py-0.5 rounded font-medium border ${p.paid ? 'bg-slate-100 text-slate-700 border-slate-200' : 'bg-rose-50 text-rose-700 border-rose-200'}">
+                    ${p.name}: <strong>${p.games}</strong> เกม (${p.amount}฿) ${p.paid ? '✅' : '⏳'}
+                  </span>
+                `).join('')}
+              </div>
+            </div>
+          `;
+        }
+
+        return `
+          <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 text-xs shadow-sm">
+            <div class="flex justify-between items-start">
+              <div class="space-y-0.5">
+                <div class="font-bold text-slate-700 text-xs">📅 ${item.date}</div>
+                <div class="text-slate-500">
+                  ใช้: <strong class="text-slate-800">${item.used}</strong> ลูก | 
+                  เหลือ: <strong class="text-emerald-600">${item.remaining}</strong>/${item.totalStock} ลูก
+                </div>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="font-extrabold text-emerald-600 text-sm">${item.totalCost} ฿</span>
+                <button onclick="deleteHistoryItem(${index})" class="text-slate-300 hover:text-rose-500 p-0.5">✕</button>
+              </div>
+            </div>
+            ${playerStatsHtml}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function deleteHistoryItem(index) {
+      if (confirm('ต้องการลบประวัติรายการนี้ใช่ไหมครับ?')) {
+        historyRecords.splice(index, 1);
+        localStorage.setItem('shuttleHistory', JSON.stringify(historyRecords));
+        renderHistory();
+      }
+    }
+
+    function clearAllHistory() {
+      if (confirm('คุณต้องการล้างประวัติสถิติทั้งหมดใช่หรือไม่?')) {
+        historyRecords = [];
+        localStorage.removeItem('shuttleHistory');
+        renderHistory();
+      }
+    }
+
+    // Initialize
+    window.onload = function() {
+      calculate();
+      renderHistory();
+
+      if (typeof liff !== 'undefined') {
+        liff.init({ liffId: "YOUR_LIFF_ID" }).then(() => {
+          if (liff.isLoggedIn()) {
+            liff.getProfile().then(profile => {
+              document.getElementById('playerName').value = profile.displayName;
+            });
+          }
+        }).catch(() => {});
+      }
+    };
+  </script>
+</body>
+</html>
